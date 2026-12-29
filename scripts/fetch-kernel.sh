@@ -48,7 +48,8 @@ if [[ ! -f "${KERNEL_DIR}/Makefile" ]]; then
 		fi
 	fi
 	echo "Extracting ${KERNEL_TARBALL} ..."
-	topdir="$(tar -tzf "${KERNEL_TARBALL}" | head -1 | cut -d/ -f1)"
+	# awk consumes the whole listing (avoid SIGPIPE from head under pipefail).
+	topdir="$(tar -tzf "${KERNEL_TARBALL}" | awk -F/ 'NR == 1 { print $1 }')"
 	tar -xzf "${KERNEL_TARBALL}" -C "${BUILD_DIR}"
 	rm -rf "${KERNEL_DIR}"
 	mv "${BUILD_DIR}/${topdir}" "${KERNEL_DIR}"
