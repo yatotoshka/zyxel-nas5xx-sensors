@@ -62,7 +62,7 @@ if [[ ! -f "${KERNEL_DIR}/.config" ]]; then
 	kmake "${DEFCONFIG}"
 fi
 
-if [[ ! -f "${KERNEL_DIR}/include/config/auto.conf" ]]; then
+if [[ ! -f "${KERNEL_DIR}/include/generated/asm-offsets.h" || ! -f "${KERNEL_DIR}/include/config/auto.conf" ]]; then
 	echo "Preparing kernel (modules_prepare) ..."
 	kmake modules_prepare
 fi
