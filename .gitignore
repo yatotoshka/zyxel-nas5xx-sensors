@@ -9,3 +9,9 @@ Module.symvers
 modules.order
 __pycache__/
 *.pyc
+
+# Debian package build
+/.build/
+/dist/
+*.deb
+*.tar.gz

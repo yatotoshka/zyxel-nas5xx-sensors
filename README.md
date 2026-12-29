@@ -5,6 +5,12 @@ Open-source sensor support for Zyxel NAS5xx boards based on the Comcerto C2000
 shared board hardware in `ls1024a-nas5xx.dtsi`: a Holtek HT66F30 MCU on I2C
 bus 0 at address `0x0a` and the shared PWM4/PWM5 block.
 
+![NAS5xx Sensors Cockpit page](images/nas5xx-sensors-cockpit.png)
+
+*The `NAS5xx Sensors` Cockpit page, captured on a NAS520: board temperature
+from the MCU (I2C `0x0a`), fan PWM duty, the raw MCU tachometer byte with the
+PWM-based RPM estimate, and load average / uptime.*
+
 - `nas5xx_mcu_hwmon/` — out-of-tree Linux hwmon module
   (`nas5xx_mcu_hwmon.ko`). It exposes board temperature (`temp1_input`) and the
   raw MCU tachometer byte as the custom read-only attribute `fan1_raw`. The
@@ -24,6 +30,7 @@ bus 0 at address `0x0a` and the shared PWM4/PWM5 block.
   Russian labels; the actual board model comes from
   `/proc/device-tree/model`.
 - `modules-load.d/nas5xx-mcu-hwmon.conf` — module autoload configuration.
+- `images/` — screenshots of the Cockpit page.
 
 ## Compatibility
 
@@ -35,6 +42,10 @@ intended to build against the maintained external kernel
 and `ls1024a-6.18.y`). Build it against the exact running kernel
 headers/modules tree; module vermagic must match. Runtime verification on each
 NAS5xx model is recommended before relying on it in production.
+
+The prebuilt Debian package (see below) targets Linux **7.3.7** from the
+`ls1024a-7.3.y` branch head (`736feb3313901d6fec75677655b94f17a4515231`,
+`ls1024a_defconfig`).
 
 The external kernel supplies the SoC, NAND, PFE Ethernet, PWM and platform
 drivers. The PFE Ethernet firmware blobs remain proprietary vendor files from
@@ -56,6 +67,72 @@ sudo modprobe nas5xx_mcu_hwmon
 
 `make install` also creates the compatibility symlink
 `/usr/local/sbin/nas520-sensors` for existing scripts.
+
+## Debian package
+
+`scripts/build-deb.sh` builds a ready-to-install Debian package (`armhf`)
+with the module, helper, Cockpit page and autoload config.
+
+```sh
+scripts/fetch-kernel.sh   # download petoknm/linux ls1024a-7.3.y + prepare it
+scripts/build-deb.sh      # cross-build the module and assemble the .deb
+```
+
+`fetch-kernel.sh` keeps the kernel tarball and prepared tree in the
+gitignored `.build/` directory (tarball ~260 MB, tree ~1.8 GB after
+`modules_prepare`); both scripts accept `ARCH`, `CROSS_COMPILE`, `KERNEL_SRC`
+and other overrides documented in their headers.
+
+Artifacts (gitignored):
+
+- `dist/zyxel-nas5xx-sensors_<version>_armhf.deb`
+- `dist/SHA256SUMS`
+
+Targeted kernel: Linux **7.3.7** from
+[`petoknm/linux`](https://github.com/petoknm/linux) branch `ls1024a-7.3.y`
+(head `736feb3313901d6fec75677655b94f17a4515231`), configured with
+`ls1024a_defconfig` (`CONFIG_LOCALVERSION` empty, `CONFIG_MODVERSIONS` off).
+The packaged module is built from the kernel *tarball*, so its
+`KERNELRELEASE`/vermagic is `7.3.7` (plus `SMP mod_unload ARMv7 thumb2`
+flags; see `modinfo` output of the build). A tree built from a git checkout
+appends a git-describe suffix and produces a different vermagic.
+
+**Warning:** the package contains a kernel module built for one exact kernel
+release and configuration. It only loads on a running kernel whose `uname -r`
+matches the packaged vermagic; other 7.3.x releases, git-built kernels or a
+different config will not match. Rebuild the package against your own kernel
+tree (`KERNEL_SRC=/path/to/linux scripts/build-deb.sh`) for anything else.
+
+Package contents:
+
+- `/lib/modules/<KERNELRELEASE>/extra/nas5xx_mcu_hwmon.ko`;
+- `/etc/modules-load.d/nas5xx-mcu-hwmon.conf` (conffile);
+- `/usr/local/sbin/nas5xx-sensors` and compatibility symlink
+  `/usr/local/sbin/nas520-sensors`;
+- `/usr/share/cockpit/nas5xx/` (Cockpit page);
+- `/usr/share/doc/zyxel-nas5xx-sensors/copyright`.
+
+The `postinst` script runs `depmod -a <KERNELRELEASE>`, so the module can be
+loaded immediately after installation:
+
+```sh
+sudo apt install ./dist/zyxel-nas5xx-sensors_<version>_armhf.deb
+# or: sudo dpkg -i dist/zyxel-nas5xx-sensors_<version>_armhf.deb
+sudo modprobe nas5xx_mcu_hwmon
+/usr/local/sbin/nas5xx-sensors
+```
+
+Implementation notes: the package is assembled with `dpkg-deb --build` from a
+staging tree (no `debhelper`/DKMS machinery — the module is tied to one
+kernel release, so rebuilding the package is the upgrade path). Because the
+unmodified kernel source tree carries no `Module.symvers` and the defconfig
+does not enable `CONFIG_MODVERSIONS`, the module is built with
+`KBUILD_MODPOST_WARN=1`; the unresolved kernel symbols (`i2c_*`, `sysfs_emit`,
+…) are resolved by the kernel itself at load time.
+
+GitHub Actions (`.github/workflows/build-deb.yml`) builds the same package on
+pushes to `main`, pull requests, `v*` tags and manual dispatch and uploads it
+as a workflow artifact; releases are not published automatically.
 
 Requirements:
 

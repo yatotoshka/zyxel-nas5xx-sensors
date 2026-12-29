@@ -1,0 +1,79 @@
+name: build-deb
+
+# Builds the zyxel-nas5xx-sensors Debian package (armhf) for the external
+# petoknm/linux ls1024a-7.3.y kernel (Linux 7.3). The package is uploaded as
+# a workflow artifact; releases are intentionally not published from here.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  KERNEL_REF: ls1024a-7.3.y
+
+jobs:
+  build-deb:
+    name: Build armhf .deb for Linux 7.3
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Resolve external kernel head
+        id: kernel
+        run: |
+          sha="$(curl -fsSL \
+            "https://api.github.com/repos/petoknm/linux/branches/${KERNEL_REF}" \
+            | jq -r '.commit.sha')"
+          echo "Head of petoknm/linux ${KERNEL_REF}: ${sha}"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache external kernel tarball
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: .build/linux-${{ env.KERNEL_REF }}.tar.gz
+          key: linux-${{ env.KERNEL_REF }}-${{ steps.kernel.outputs.sha }}
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-arm-linux-gnueabihf make flex bison bc libssl-dev libelf-dev \
+            kmod dpkg-dev curl jq
+
+      - name: Fetch and prepare external kernel
+        run: scripts/fetch-kernel.sh
+
+      - name: Build Debian package
+        run: scripts/build-deb.sh
+
+      - name: Verify package
+        run: |
+          set -euo pipefail
+          krel="$(make -s -C .build/linux ARCH=arm \
+            CROSS_COMPILE=arm-linux-gnueabihf- kernelrelease)"
+          dpkg-deb -I dist/*.deb
+          dpkg-deb -c dist/*.deb
+          dpkg-deb -x dist/*.deb /tmp/pkg-check
+          test -f "/tmp/pkg-check/lib/modules/${krel}/extra/nas5xx_mcu_hwmon.ko"
+          test -L /tmp/pkg-check/usr/local/sbin/nas520-sensors
+          grep -ao 'fan1_raw' /tmp/pkg-check/lib/modules/${krel}/extra/nas5xx_mcu_hwmon.ko | sort -u
+          rm -rf /tmp/pkg-check
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zyxel-nas5xx-sensors-deb
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
