@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">NAS520 Sensors</title>
+    <link rel="stylesheet" href="nas520.css" />
+    <script src="../base1/cockpit.js"></script>
+</head>
+<body>
+    <div class="nas-page">
+        <header class="nas-head">
+            <div>
+                <h1 data-i18n="title">NAS520 Sensors</h1>
+                <p class="nas-sub" id="model">Zyxel NAS520</p>
+            </div>
+            <button id="refresh" type="button" data-i18n="refresh">Refresh</button>
+        </header>
+
+        <div id="error" class="nas-error" hidden></div>
+
+        <section class="nas-grid">
+            <article class="nas-card">
+                <h2 data-i18n="temp_title">Board / CPU temperature</h2>
+                <div class="nas-value" id="temperature">—</div>
+                <p class="nas-note" data-i18n="temp_note">MCU I2C 0x0a, register 0x07</p>
+            </article>
+
+            <article class="nas-card">
+                <h2 data-i18n="pwm_title">Fan: PWM</h2>
+                <div class="nas-value" id="duty">—</div>
+                <p class="nas-note" id="pwm_raw" data-i18n="pwm_note">PWM4 0x9045802C</p>
+            </article>
+
+            <article class="nas-card">
+                <h2 data-i18n="rpm_title">Fan speed</h2>
+                <div class="nas-value" id="rpm">—</div>
+                <p class="nas-note" id="tach_raw">MCU I2C 0x0a, register 0x08 (raw tach)</p>
+            </article>
+
+            <article class="nas-card">
+                <h2 data-i18n="load_title">Load average / uptime</h2>
+                <div class="nas-value nas-small" id="load">—</div>
+                <p class="nas-note" id="uptime">—</p>
+            </article>
+        </section>
+
+        <p class="nas-updated" id="updated">Loading…</p>
+    </div>
+    <script src="nas520.js"></script>
+</body>
+</html>

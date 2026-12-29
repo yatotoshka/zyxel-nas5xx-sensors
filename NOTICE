@@ -1,0 +1,14 @@
+Licensing notice
+================
+
+The NAS520 MCU hwmon kernel module, userspace helper and Cockpit sensor page
+in this repository are distributed under the GNU General Public License,
+version 2 (see `COPYING`).
+
+The helper reads the NAS520 board MCU through the hwmon device provided by
+`nas520_mcu_hwmon` (falling back to direct I2C reads) and optionally reads
+the fan PWM register through `mmiotool`. It does not include or redistribute
+the proprietary Comcerto PFE firmware blobs or any vendor binary files.
+
+`petoknm/linux`, `petoknm/debian-nas-build` and other external projects
+mentioned in the README are separate works under their own licenses.

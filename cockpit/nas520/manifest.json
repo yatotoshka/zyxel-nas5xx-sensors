@@ -1,0 +1,11 @@
+{
+    "version": 0,
+
+    "menu": {
+        "nas520": {
+            "label": "NAS520 Sensors",
+            "path": "index.html",
+            "order": 115
+        }
+    }
+}

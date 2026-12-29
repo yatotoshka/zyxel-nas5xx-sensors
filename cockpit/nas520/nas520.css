@@ -1,0 +1,103 @@
+:root {
+    color-scheme: light dark;
+    --nas-border: #8a8d90;
+    --nas-card: color-mix(in srgb, Canvas 92%, CanvasText 8%);
+}
+
+body {
+    margin: 0;
+    background: Canvas;
+    color: CanvasText;
+    font-family: "RedHatText", "Open Sans", system-ui, sans-serif;
+}
+
+.nas-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.nas-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.nas-head h1 {
+    margin: 0 0 4px;
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.nas-sub {
+    margin: 0;
+    opacity: 0.75;
+}
+
+.nas-head button {
+    padding: 8px 18px;
+    border: 1px solid var(--nas-border);
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.nas-head button:hover {
+    background: color-mix(in srgb, CanvasText 8%, Canvas);
+}
+
+.nas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+}
+
+.nas-card {
+    padding: 18px;
+    border: 1px solid var(--nas-border);
+    border-radius: 8px;
+    background: var(--nas-card);
+}
+
+.nas-card h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 500;
+    opacity: 0.85;
+}
+
+.nas-value {
+    font-size: 38px;
+    font-weight: 500;
+    line-height: 1.1;
+    margin-bottom: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.nas-value.nas-small {
+    font-size: 24px;
+}
+
+.nas-note {
+    margin: 0;
+    font-size: 12px;
+    opacity: 0.65;
+}
+
+.nas-error {
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border-radius: 4px;
+    background: #f8d7da;
+    color: #842029;
+}
+
+.nas-updated {
+    margin-top: 20px;
+    font-size: 12px;
+    opacity: 0.65;
+}

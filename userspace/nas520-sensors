@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+"""Read NAS520 hwmon/MCU sensors and fan registers and print JSON."""
+import glob
+import json
+import os
+import re
+import subprocess
+import time
+
+
+def run(cmd):
+    return subprocess.check_output(
+        cmd, stderr=subprocess.STDOUT, text=True, timeout=5
+    ).strip()
+
+
+def parse_hex(text):
+    matches = re.findall(r"0x[0-9a-fA-F]+", text)
+    if not matches:
+        raise ValueError(f"no hex value in {text!r}")
+    return int(matches[-1], 0)
+
+
+def find_hwmon():
+    for d in sorted(glob.glob("/sys/class/hwmon/hwmon*")):
+        try:
+            with open(os.path.join(d, "name"), "r", encoding="ascii") as f:
+                if f.read().strip() == "nas520_mcu":
+                    return d
+        except OSError:
+            continue
+    return None
+
+
+out = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+
+try:
+    with open("/proc/device-tree/model", "rb") as f:
+        out["model"] = f.read().rstrip(b"\0").decode(errors="replace")
+except Exception as exc:
+    out["model_error"] = str(exc)
+
+hwmon = find_hwmon()
+if hwmon:
+    out["sensor_source"] = "hwmon"
+    try:
+        with open(os.path.join(hwmon, "temp1_input"), "r", encoding="ascii") as f:
+            out["temperature_c"] = int(f.read().strip()) / 1000.0
+    except Exception as exc:
+        out["temperature_error"] = str(exc)
+    tach = None
+    for attr in ("fan1_raw", "fan1_input"):
+        try:
+            with open(os.path.join(hwmon, attr), "r", encoding="ascii") as f:
+                tach = int(f.read().strip())
+            out["fan_tach_source"] = attr
+            break
+        except OSError:
+            continue
+        except Exception as exc:
+            out["fan_tach_error"] = str(exc)
+            break
+    if tach is not None:
+        out["fan_tach_raw"] = tach
+        out["fan_tach_hex"] = f"0x{tach:02x}"
+    elif "fan_tach_error" not in out:
+        out["fan_tach_error"] = "neither fan1_raw nor fan1_input is available"
+else:
+    out["sensor_source"] = "i2c"
+    try:
+        out["temperature_c"] = parse_hex(
+            run(["/usr/sbin/i2cget", "-y", "0", "0x0a", "0x07"])
+        )
+    except Exception as exc:
+        out["temperature_error"] = str(exc)
+    try:
+        tach = parse_hex(run(["/usr/sbin/i2cget", "-y", "0", "0x0a", "0x08"]))
+        out["fan_tach_raw"] = tach
+        out["fan_tach_hex"] = f"0x{tach:02x}"
+    except Exception as exc:
+        out["fan_tach_error"] = str(exc)
+
+try:
+    pwm = parse_hex(run(["/usr/sbin/mmiotool", "-r", "0x9045802C"]))
+    out["fan_pwm_raw"] = pwm
+    out["fan_pwm_hex"] = f"0x{pwm:x}"
+    out["fan_pwm_max"] = 5000
+    out["fan_duty_percent"] = round(100.0 * pwm / 5000.0, 1)
+    # Documentation notes 0x5dc (1500) is roughly 1200 rpm; this is only
+    # a rough PWM-based estimate, not a calibrated tachometer reading.
+    out["fan_rpm_estimate"] = round(1200.0 * pwm / 1500.0)
+except Exception as exc:
+    out["fan_pwm_error"] = str(exc)
+
+try:
+    with open("/proc/loadavg", "r", encoding="ascii") as f:
+        out["load"] = [float(x) for x in f.read().split()[:3]]
+    with open("/proc/uptime", "r", encoding="ascii") as f:
+        out["uptime_s"] = int(float(f.read().split()[0]))
+except Exception as exc:
+    out["system_error"] = str(exc)
+
+print(json.dumps(out, ensure_ascii=False))
