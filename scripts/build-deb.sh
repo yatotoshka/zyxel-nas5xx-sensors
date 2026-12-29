@@ -6,12 +6,17 @@
 #
 # Environment overrides:
 #   KERNEL_SRC     prepared kernel tree (default: .build/linux)
+#   DIST_DIR       output directory for the .deb and SHA256SUMS
+#                  (default: dist/; use e.g. dist/6.18.60 to keep artifacts
+#                  for several kernel targets side by side)
 #   DEB_VERSION    package version (default: 0.0.0+git<git-describe>, native)
 #   DEB_MAINTAINER maintainer string (default: last git author of the repo)
 #   DEB_ARCH       Debian architecture (default: armhf)
+#   KERNEL_DESC    kernel source description shown in the package Description
+#                  (default: petoknm/linux, branch ls1024a-7.3.y, ls1024a_defconfig)
 #   ARCH / CROSS_COMPILE  kernel build variables (default: arm / arm-linux-gnueabihf-)
 #
-# The result is dist/zyxel-nas5xx-sensors_<version>_armhf.deb plus a
+# The result is <DIST_DIR>/zyxel-nas5xx-sensors_<version>_armhf.deb plus a
 # SHA256SUMS file. Both are gitignored.
 #
 # Package contents:
@@ -27,7 +32,12 @@ cd "${REPO_ROOT}"
 
 PKG="zyxel-nas5xx-sensors"
 KERNEL_SRC="${KERNEL_SRC:-${REPO_ROOT}/.build/linux}"
-DIST="${REPO_ROOT}/dist"
+DIST="${DIST_DIR:-${REPO_ROOT}/dist}"
+case "${DIST}" in
+	/*) ;;
+	*) DIST="${REPO_ROOT}/${DIST}" ;;
+esac
+KERNEL_DESC="${KERNEL_DESC:-petoknm/linux, branch ls1024a-7.3.y, ls1024a_defconfig}"
 STAGING="${DIST}/debroot"
 ARCH="${ARCH:-arm}"
 CROSS_COMPILE="${CROSS_COMPILE-arm-linux-gnueabihf-}"
@@ -110,8 +120,8 @@ Description: Zyxel NAS5xx MCU sensor stack (hwmon module, helper, Cockpit page)
  sensor helper and a Cockpit page. Exposes board temperature (temp1_input)
  and the raw MCU tachometer byte (fan1_raw).
  .
- The kernel module is prebuilt for Linux ${KREL} (petoknm/linux,
- branch ls1024a-7.3.y, ls1024a_defconfig). It only loads on a running
+ The kernel module is prebuilt for Linux ${KREL} (${KERNEL_DESC}). It only
+ loads on a running
  kernel with the exact matching release and vermagic; rebuild the package
  against your kernel tree for anything else.
 CONTROL
@@ -163,8 +173,13 @@ dpkg-deb --root-owner-group --build "${STAGING}" "${DIST}/${DEBFILE}"
 
 kmake clean
 
+out="${DIST}/${DEBFILE}"
+case "${out}" in
+	"${REPO_ROOT}"/*) out="${out#"${REPO_ROOT}"/}" ;;
+esac
+
 echo
-echo "Package:  dist/${DEBFILE}"
+echo "Package:  ${out}"
 echo "KERNELRELEASE: ${KREL}"
 modinfo "${STAGING}/lib/modules/${KREL}/extra/nas5xx_mcu_hwmon.ko" | grep -E '^(filename|vermagic|alias|license|description|srcversion):' || true
 echo "SHA256: $(sha256sum "${DIST}/${DEBFILE}" | cut -d' ' -f1)"

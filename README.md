@@ -43,9 +43,17 @@ and `ls1024a-6.18.y`). Build it against the exact running kernel
 headers/modules tree; module vermagic must match. Runtime verification on each
 NAS5xx model is recommended before relying on it in production.
 
-The prebuilt Debian package (see below) targets Linux **7.3.7** from the
-`ls1024a-7.3.y` branch head (`736feb3313901d6fec75677655b94f17a4515231`,
-`ls1024a_defconfig`).
+The prebuilt Debian packages (see below) target:
+
+- Linux **7.3.7** from the `ls1024a-7.3.y` branch head
+  (`736feb3313901d6fec75677655b94f17a4515231`, `ls1024a_defconfig`);
+- Linux **6.18.60+nas5xx** from the
+  [`petoknm/debian-nas-build`](https://github.com/petoknm/debian-nas-build)
+  release `debian-nas-20261030` (`KERNEL_VER=6.18.60-20261030`): built from the
+  `ls1024a-6.18.60` branch source with the exact `config-6.18.60+nas5xx`
+  shipped inside the release's `linux-image-6.18.60-20261030-nas5xx-armhf.zip`
+  (its `CONFIG_LOCALVERSION="+nas5xx"` is what makes the release string match
+  the shipped kernel).
 
 The external kernel supplies the SoC, NAND, PFE Ethernet, PWM and platform
 drivers. The PFE Ethernet firmware blobs remain proprietary vendor files from
@@ -81,12 +89,14 @@ scripts/build-deb.sh      # cross-build the module and assemble the .deb
 `fetch-kernel.sh` keeps the kernel tarball and prepared tree in the
 gitignored `.build/` directory (tarball ~260 MB, tree ~1.8 GB after
 `modules_prepare`); both scripts accept `ARCH`, `CROSS_COMPILE`, `KERNEL_SRC`
-and other overrides documented in their headers.
+and other overrides documented in their headers (`KERNEL_DIR` and
+`KERNEL_CONFIG_FILE`/`KERNEL_BUNDLE_ZIP` allow keeping several prepared
+kernel trees side by side; `DIST_DIR` chooses the artifact directory).
 
-Artifacts (gitignored):
+Artifacts (gitignored), one directory per kernel target:
 
-- `dist/zyxel-nas5xx-sensors_<version>_armhf.deb`
-- `dist/SHA256SUMS`
+- `dist/7.3.7/zyxel-nas5xx-sensors_<version>_armhf.deb` + `SHA256SUMS`
+- `dist/6.18.60/zyxel-nas5xx-sensors_<version>_armhf.deb` + `SHA256SUMS`
 
 Targeted kernel: Linux **7.3.7** from
 [`petoknm/linux`](https://github.com/petoknm/linux) branch `ls1024a-7.3.y`
@@ -97,9 +107,35 @@ The packaged module is built from the kernel *tarball*, so its
 flags; see `modinfo` output of the build). A tree built from a git checkout
 appends a git-describe suffix and produces a different vermagic.
 
+The **6.18.60+nas5xx** package targets
+[`petoknm/linux`](https://github.com/petoknm/linux) branch `ls1024a-6.18.60`
+configured from the `config-6.18.60+nas5xx` shipped in the
+`debian-nas-20261030` kernel bundle (`CONFIG_LOCALVERSION="+nas5xx"`,
+`CONFIG_MODVERSIONS` off). Build it with:
+
+```sh
+KERNEL_REF=ls1024a-6.18.60 \
+KERNEL_DIR="$PWD/.build/linux-6.18.60+nas5xx" \
+KERNEL_BUNDLE_ZIP="https://github.com/petoknm/debian-nas-build/releases/download/debian-nas-20261030/linux-image-6.18.60-20261030-nas5xx-armhf.zip" \
+CROSS_COMPILE=arm-linux-gnueabihf- \
+scripts/fetch-kernel.sh
+
+KERNEL_SRC="$PWD/.build/linux-6.18.60+nas5xx" \
+CROSS_COMPILE=arm-linux-gnueabihf- \
+DEB_VERSION="0.0.0+git$(git rev-parse --short HEAD)+k6.18.60+nas5xx" \
+KERNEL_DESC="petoknm/linux branch ls1024a-6.18.60, config from the debian-nas-20261030 bundle" \
+DIST_DIR=dist/6.18.60 \
+scripts/build-deb.sh
+```
+
+`KERNEL_BUNDLE_ZIP` (URL or local path) pulls `boot/config-6.18.60+nas5xx`
+out of the bundle's `linux-image-*.deb`, so the source tree is configured
+exactly like the released kernel; the plain 7.3 flow (defconfig, shared
+`.build/linux` tree, artifacts in `dist/`) stays the default.
+
 **Warning:** the package contains a kernel module built for one exact kernel
 release and configuration. It only loads on a running kernel whose `uname -r`
-matches the packaged vermagic; other 7.3.x releases, git-built kernels or a
+matches the packaged vermagic; other releases, git-built kernels or a
 different config will not match. Rebuild the package against your own kernel
 tree (`KERNEL_SRC=/path/to/linux scripts/build-deb.sh`) for anything else.
 
