@@ -5,7 +5,7 @@
 
     const I18N = {
         en: {
-            title: "NAS520 Sensors",
+            title: "NAS5xx Sensors",
             refresh: "Refresh",
             temp_title: "Board / CPU temperature",
             temp_note: "MCU I2C 0x0a, register 0x07",
@@ -26,10 +26,10 @@
             uptime_m: "{n} min",
             parse_error: "Failed to parse response: {err}",
             read_error: "Sensor read error: {err}",
-            model_default: "Zyxel NAS520",
+            model_default: "Zyxel NAS5xx",
         },
         ru: {
-            title: "NAS520 Sensors",
+            title: "NAS5xx Sensors",
             refresh: "Обновить",
             temp_title: "Температура платы / CPU",
             temp_note: "MCU I2C 0x0a, регистр 0x07",
@@ -50,7 +50,7 @@
             uptime_m: "{n} мин",
             parse_error: "Не удалось разобрать ответ: {err}",
             read_error: "Ошибка чтения датчиков: {err}",
-            model_default: "Zyxel NAS520",
+            model_default: "Zyxel NAS5xx",
         },
     };
 
@@ -154,7 +154,7 @@
 
     function refresh() {
         const proc = cockpit.spawn(
-            ["/usr/bin/sudo", "-n", "/usr/local/sbin/nas520-sensors"],
+            ["/usr/bin/sudo", "-n", "/usr/local/sbin/nas5xx-sensors"],
             { err: "message" }
         );
         proc.done(function (data) {

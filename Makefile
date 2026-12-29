@@ -3,7 +3,7 @@ DESTDIR ?=
 ARCH ?=
 CROSS_COMPILE ?=
 
-KERNEL_MAKE = $(MAKE) -C $(KERNEL_SRC) M=$(CURDIR)/nas520_mcu_hwmon \
+KERNEL_MAKE = $(MAKE) -C $(KERNEL_SRC) M=$(CURDIR)/nas5xx_mcu_hwmon \
 	$(if $(ARCH),ARCH=$(ARCH)) $(if $(CROSS_COMPILE),CROSS_COMPILE=$(CROSS_COMPILE))
 
 .PHONY: all module install clean
@@ -14,14 +14,15 @@ module:
 	$(KERNEL_MAKE) modules
 
 install: module
-	install -Dm755 userspace/nas520-sensors $(DESTDIR)/usr/local/sbin/nas520-sensors
-	install -Dm644 modules-load.d/nas520-mcu-hwmon.conf \
-		$(DESTDIR)/etc/modules-load.d/nas520-mcu-hwmon.conf
-	install -d $(DESTDIR)/usr/share/cockpit/nas520
-	install -m644 cockpit/nas520/* $(DESTDIR)/usr/share/cockpit/nas520/
+	install -Dm755 userspace/nas5xx-sensors $(DESTDIR)/usr/local/sbin/nas5xx-sensors
+	ln -sf nas5xx-sensors $(DESTDIR)/usr/local/sbin/nas520-sensors
+	install -Dm644 modules-load.d/nas5xx-mcu-hwmon.conf \
+		$(DESTDIR)/etc/modules-load.d/nas5xx-mcu-hwmon.conf
+	install -d $(DESTDIR)/usr/share/cockpit/nas5xx
+	install -m644 cockpit/nas5xx/* $(DESTDIR)/usr/share/cockpit/nas5xx/
 	$(KERNEL_MAKE) INSTALL_MOD_PATH=$(DESTDIR) modules_install
-	@echo "Installed nas520-sensors. Load with: sudo modprobe nas520_mcu_hwmon"
+	@echo "Installed NAS5xx sensors. Load with: sudo modprobe nas5xx_mcu_hwmon"
 
 clean:
 	$(KERNEL_MAKE) clean
-	rm -f userspace/__pycache__/*.pyc
+	rm -rf userspace/__pycache__

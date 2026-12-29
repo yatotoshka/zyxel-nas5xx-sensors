@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Read NAS520 hwmon/MCU sensors and fan registers and print JSON."""
+"""Read Zyxel NAS5xx hwmon/MCU sensors and fan registers and print JSON."""
 import glob
 import json
 import os
@@ -22,10 +22,11 @@ def parse_hex(text):
 
 
 def find_hwmon():
+    names = {"nas5xx_mcu", "nas520_mcu"}
     for d in sorted(glob.glob("/sys/class/hwmon/hwmon*")):
         try:
             with open(os.path.join(d, "name"), "r", encoding="ascii") as f:
-                if f.read().strip() == "nas520_mcu":
+                if f.read().strip() in names:
                     return d
         except OSError:
             continue

@@ -2,8 +2,8 @@
     "version": 0,
 
     "menu": {
-        "nas520": {
-            "label": "NAS520 Sensors",
+        "nas5xx": {
+            "label": "NAS5xx Sensors",
             "path": "index.html",
             "order": 115
         }
